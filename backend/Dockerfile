@@ -18,4 +18,10 @@ COPY manage.py ./
 COPY config ./config
 COPY apps ./apps
 
+RUN groupadd --system nonroot \
+    && useradd --system --gid nonroot --create-home nonroot \
+    && chown -R nonroot:nonroot /app
+
+USER nonroot
+
 EXPOSE 8000

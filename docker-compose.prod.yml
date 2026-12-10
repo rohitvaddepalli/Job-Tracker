@@ -17,5 +17,5 @@ services:
       dockerfile: Dockerfile
       target: prod
     ports:
-      - "80:80"
+      - "80:8080"
     volumes: []
