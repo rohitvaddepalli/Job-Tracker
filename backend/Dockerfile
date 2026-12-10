@@ -11,9 +11,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
-COPY pyproject.toml ./
-RUN pip install --upgrade pip && pip install -e ".[dev]"
+COPY pyproject.toml requirements.txt ./
+RUN pip install --only-binary :all: --no-binary http-ece --require-hashes -r requirements.txt
 
-COPY . .
+COPY manage.py ./
+COPY config ./config
+COPY apps ./apps
 
 EXPOSE 8000

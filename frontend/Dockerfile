@@ -1,15 +1,17 @@
 FROM node:22-alpine AS base
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci
+RUN npm ci --ignore-scripts
 
 FROM base AS dev
-COPY . .
+COPY index.html tsconfig.json vite.config.ts tailwind.config.js postcss.config.js eslint.config.js ./
+COPY src ./src
 EXPOSE 5173
 CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
 
 FROM base AS build
-COPY . .
+COPY index.html tsconfig.json vite.config.ts tailwind.config.js postcss.config.js eslint.config.js ./
+COPY src ./src
 RUN npm run build
 
 FROM nginx:1.27-alpine AS prod

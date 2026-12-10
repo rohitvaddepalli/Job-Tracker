@@ -67,13 +67,23 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
-DATABASE_URL = os.environ.get(
-    "DATABASE_URL",
-    "postgres://jobtracker:jobtracker@localhost:5432/jobtracker",
-)
-DATABASES = {
-    "default": dj_database_url.parse(DATABASE_URL, conn_max_age=600),
-}
+DATABASE_URL = os.environ.get("DATABASE_URL")
+if DATABASE_URL:
+    DATABASES = {
+        "default": dj_database_url.parse(DATABASE_URL, conn_max_age=600),
+    }
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": os.environ.get("POSTGRES_DB", "jobtracker"),
+            "USER": os.environ.get("POSTGRES_USER", "jobtracker"),
+            "PASSWORD": os.environ.get("POSTGRES_PASSWORD", ""),
+            "HOST": os.environ.get("POSTGRES_HOST", "localhost"),
+            "PORT": os.environ.get("POSTGRES_PORT", "5432"),
+            "CONN_MAX_AGE": 600,
+        }
+    }
 
 AUTH_USER_MODEL = "accounts.User"
 
