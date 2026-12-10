@@ -1,6 +1,6 @@
-# AGENTS.md — Coding & AI Agent Guidelines for ApplyPulse
+# AGENTS.md — Coding & AI Agent Guidelines for Job Tracker
 
-This file defines repository conventions, architectural rules, and AI agent boundaries for developers and coding assistants working on **ApplyPulse** (PostgreSQL + Django + ReactJS).
+This file defines repository conventions, architectural rules, and AI agent boundaries for developers and coding assistants working on **Job Tracker** (PostgreSQL + Django + ReactJS).
 
 ## 1. Repository Conventions
 

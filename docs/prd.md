@@ -1,4 +1,4 @@
-# Product Requirements Document (PRD): ApplyPulse
+# Product Requirements Document (PRD): Job Tracker
 
 **Version:** 1.0  
 **Stack:** PostgreSQL, Django (DRF + Celery + Channels), ReactJS (Vite + Tailwind CSS)  
@@ -8,7 +8,7 @@
 
 Job seekers routinely submit dozens or hundreds of applications across fragmented platforms. Manually logging each role into a spreadsheet breaks down quickly, and important recruiter follow-ups (interview invites, online assessments, status updates) get buried in noisy inboxes.
 
-**ApplyPulse** eliminates manual tracking by connecting to a user's email inbox, automatically detecting application confirmation emails ("Thank you for applying..."), creating structured job cards, matching subsequent follow-up emails to the right application, and sending instant notifications when action is required.
+**Job Tracker** eliminates manual tracking by connecting to a user's email inbox, automatically detecting application confirmation emails ("Thank you for applying..."), creating structured job cards, matching subsequent follow-up emails to the right application, and sending instant notifications when action is required.
 
 ## 2. Goals and Success Metrics
 
@@ -67,7 +67,7 @@ Job seekers routinely submit dozens or hundreds of applications across fragmente
 ## 6. Out of Scope (v1.0)
 
 - Automated resume tailoring or one-click job applying.
-- Sending replies directly from ApplyPulse (read-only inbox scope for v1.0).
+- Sending replies directly from Job Tracker (read-only inbox scope for v1.0).
 - Native iOS/Android mobile apps (responsive web app + Web Push covers mobile in v1.0).
 - Multi-provider email sync beyond Gmail (Outlook/IMAP planned for v1.1).
 

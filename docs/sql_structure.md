@@ -1,4 +1,4 @@
-# PostgreSQL Schema & Django ORM Specification: ApplyPulse
+# PostgreSQL Schema & Django ORM Specification: Job Tracker
 
 **Database:** PostgreSQL 16  
 **Required Extensions:** `pgcrypto` (UUID generation), `pg_trgm` (fuzzy company & role matching)

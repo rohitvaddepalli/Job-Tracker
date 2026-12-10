@@ -111,3 +111,37 @@ class IntegrationConfig(models.Model):
 
     def __str__(self) -> str:
         return f"IntegrationConfig({self.user.email})"
+
+
+class ImapAccount(models.Model):
+    """Generic IMAP inbox credentials (encrypted at rest) for Outlook, iCloud, Fastmail, etc."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="imap_accounts")
+    email_address = models.EmailField(max_length=255)
+    imap_host = models.CharField(max_length=255)
+    imap_port = models.PositiveIntegerField(default=993)
+    use_ssl = models.BooleanField(default=True)
+    username = models.CharField(max_length=255)
+    encrypted_password = models.TextField(blank=True, default="")
+    mailbox = models.CharField(max_length=100, default="INBOX")
+    last_uid = models.BigIntegerField(null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+    last_synced_at = models.DateTimeField(null=True, blank=True)
+    last_run_emails_scanned = models.PositiveIntegerField(default=0)
+    last_run_jobs_updated = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "accounts_imapaccount"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "email_address"],
+                name="uq_user_imap_email",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        state = "active" if self.is_active else "inactive"
+        return f"{self.email_address}@{self.imap_host} ({state})"

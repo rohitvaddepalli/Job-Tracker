@@ -9,4 +9,4 @@
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability, please **do not** open a public GitHub issue. Report it privately to the repository maintainers via GitHub Security Advisories or direct email so it can be patched before disclosure.
+If you discover a security vulnerability, please **do not** open a public GitHub issue. Report it privately through [GitHub Security Advisories](https://github.com/rohitvaddepalli/Job-Tracker/security/advisories/new) so it can be patched before public disclosure.

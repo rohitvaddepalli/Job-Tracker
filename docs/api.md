@@ -1,13 +1,13 @@
-# API Specification & Zero-Budget Integration Guide: ApplyPulse
+# API Specification & Zero-Budget Integration Guide: Job Tracker
 
 **Base URL (Local):** `http://localhost:8000/api`  
-**Base URL (Production):** `https://api.applypulse.app/api`  
+**Base URL (Production):** `https://api.jobtracker.app/api`  
 **Auth Mechanism:** `HttpOnly`, `Secure`, `SameSite=Lax` JWT cookies (`access_token`, `refresh_token`)  
 **Total API Budget:** **$0 / month** (all external APIs operate strictly on free tiers with no credit card required)
 
 ## 1. Zero-Budget External API Stack ($0 Forever)
 
-Every external dependency in ApplyPulse has a verified free tier that covers personal use and small user bases without incurring billing charges.
+Every external dependency in Job Tracker has a verified free tier that covers personal use and small user bases without incurring billing charges.
 
 | Capability | Primary Free API | Free Tier Allowance | Card Required? | Fallback / Zero-Cost Safeguard |
 | :--- | :--- | :--- | :--- | :--- |
@@ -196,7 +196,7 @@ Saves the browser's `PushSubscription` object (`endpoint`, `keys.p256dh`, `keys.
 
 ## 7. Real-Time WebSocket Contract (Django Channels)
 
-**Endpoint:** `wss://api.applypulse.app/ws/notifications/`  
+**Endpoint:** `wss://api.jobtracker.app/ws/notifications/`  
 **Auth:** Reads the `HttpOnly` JWT cookie automatically during the ASGI handshake and subscribes the socket to channel group `user_<user_id>`.
 
 **Server-to-Client Events:**

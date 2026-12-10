@@ -47,21 +47,34 @@ Set **at least one** of the following in `.env` or the in-app **Settings** page:
 - `OPENCODE_API_KEY` (OpenCode)
 - `OLLAMA_BASE_URL=http://host.docker.internal:11434` and `OLLAMA_MODEL=qwen3.5:2b` (100% local)
 
-### 4. Start Backend & Run Migrations
+### 4. Start the Full Stack (One Command)
 ```bash
 docker-compose up -d --build
-docker-compose exec backend python manage.py migrate
-docker-compose exec backend python -m pytest
+```
+Migrations run automatically on backend startup, and the frontend dev server starts at `http://localhost:5173`.
+
+For a production build (Nginx + `config.settings.production`):
+```bash
+docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 ```
 
-### 5. Start React Frontend
+### 5. Local Frontend Development (Optional)
+If you prefer running Vite outside Docker:
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-Open `http://localhost:5173` in your browser.
+---
+
+## Screenshots
+
+> Add screenshots in `docs/screenshots/` once your local stack is running:
+> - `docs/screenshots/kanban-board.png` — Kanban board & KPI strip
+> - `docs/screenshots/table-view.png` — Sortable Table view
+> - `docs/screenshots/timeline-drawer.png` — Email Timeline Drawer
+> - `docs/screenshots/settings.png` — Settings & Integrations UI
 
 ---
 

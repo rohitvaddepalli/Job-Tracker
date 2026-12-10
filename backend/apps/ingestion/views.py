@@ -5,17 +5,18 @@ from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.models import GmailAccount
-from apps.ingestion.tasks import poll_active_accounts, sync_gmail_account
+from apps.accounts.models import GmailAccount, ImapAccount
+from apps.ingestion.tasks import poll_active_accounts, sync_gmail_account, sync_imap_account
 from config.exceptions import RateLimitExceededError
 
 
 class SyncTriggerView(APIView):
     def post(self, request):
-        account = GmailAccount.objects.filter(user=request.user, is_active=True).first()
-        if not account:
+        gmail_account = GmailAccount.objects.filter(user=request.user, is_active=True).first()
+        imap_account = ImapAccount.objects.filter(user=request.user, is_active=True).first()
+        if not gmail_account and not imap_account:
             return Response(
-                {"detail": "No active Gmail account connected."},
+                {"detail": "No active Gmail or IMAP account connected."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -33,8 +34,11 @@ class SyncTriggerView(APIView):
         except RateLimitExceededError:
             raise
         except Exception:
-            if account.last_synced_at:
-                elapsed = (timezone.now() - account.last_synced_at).total_seconds()
+            last_synced = (
+                gmail_account.last_synced_at if gmail_account else None
+            ) or (imap_account.last_synced_at if imap_account else None)
+            if last_synced:
+                elapsed = (timezone.now() - last_synced).total_seconds()
                 if elapsed < 60:
                     raise RateLimitExceededError(
                         "Manual sync can be triggered once every 60 seconds.",
@@ -49,10 +53,16 @@ class SyncTriggerView(APIView):
 
         task_id = "queued-sync"
         try:
-            async_result = sync_gmail_account.delay(
-                str(account.id), full_backfill=full_backfill, backfill_days=backfill_days
-            )
-            task_id = str(async_result.id)
+            if gmail_account:
+                async_result = sync_gmail_account.delay(
+                    str(gmail_account.id), full_backfill=full_backfill, backfill_days=backfill_days
+                )
+                task_id = str(async_result.id)
+            if imap_account:
+                async_result = sync_imap_account.delay(
+                    str(imap_account.id), full_backfill=full_backfill, backfill_days=backfill_days
+                )
+                task_id = str(async_result.id)
         except Exception:
             pass
 
@@ -68,8 +78,9 @@ class SyncTriggerView(APIView):
 
 class SyncStatusView(APIView):
     def get(self, request):
-        account = GmailAccount.objects.filter(user=request.user, is_active=True).first()
-        if not account:
+        gmail_account = GmailAccount.objects.filter(user=request.user, is_active=True).first()
+        imap_account = ImapAccount.objects.filter(user=request.user, is_active=True).first()
+        if not gmail_account and not imap_account:
             return Response(
                 {
                     "is_syncing": False,
@@ -82,16 +93,21 @@ class SyncStatusView(APIView):
         is_syncing = False
         try:
             client = redis.Redis.from_url(settings.REDIS_URL, decode_responses=True)
-            is_syncing = bool(client.exists(f"lock:gmail_sync:{account.id}"))
+            if gmail_account and client.exists(f"lock:gmail_sync:{gmail_account.id}"):
+                is_syncing = True
+            if imap_account and client.exists(f"lock:imap_sync:{imap_account.id}"):
+                is_syncing = True
         except Exception:
             pass
 
+        accounts = [a for a in (gmail_account, imap_account) if a is not None]
+        synced_times = [a.last_synced_at for a in accounts if a.last_synced_at is not None]
         return Response(
             {
                 "is_syncing": is_syncing,
-                "last_synced_at": account.last_synced_at,
-                "last_run_emails_scanned": account.last_run_emails_scanned,
-                "last_run_jobs_updated": account.last_run_jobs_updated,
+                "last_synced_at": max(synced_times) if synced_times else None,
+                "last_run_emails_scanned": sum(a.last_run_emails_scanned for a in accounts),
+                "last_run_jobs_updated": sum(a.last_run_jobs_updated for a in accounts),
             }
         )
 

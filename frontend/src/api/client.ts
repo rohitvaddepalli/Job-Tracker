@@ -56,6 +56,20 @@ export const api = {
     }),
   logout: () => apiFetch<void>("/api/auth/logout/", { method: "POST" }),
   disconnectGmail: () => apiFetch<void>("/api/auth/gmail/disconnect/", { method: "POST" }),
+  connectImap: (payload: {
+    email_address: string;
+    imap_host: string;
+    imap_port: number;
+    use_ssl: boolean;
+    username: string;
+    password: string;
+    mailbox?: string;
+  }) =>
+    apiFetch<{ detail: string; email_address: string }>("/api/auth/imap/connect/", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  disconnectImap: () => apiFetch<void>("/api/auth/imap/disconnect/", { method: "POST" }),
 
   getApplications: (params: {
     status?: string;
@@ -97,6 +111,22 @@ export const api = {
     }),
   deleteApplication: (id: string) =>
     apiFetch<void>(`/api/applications/${id}/`, { method: "DELETE" }),
+  exportApplicationsUrl: (format: "csv" | "json") =>
+    `/api/applications/export/?export_format=${format}`,
+  importApplications: async (file: File): Promise<{ imported: number; skipped: number }> => {
+    const form = new FormData();
+    form.append("file", file);
+    const res = await fetch("/api/applications/import/", {
+      method: "POST",
+      credentials: "include",
+      body: form,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.detail || `Import failed (${res.status})`);
+    }
+    return data as { imported: number; skipped: number };
+  },
   getStats: () => apiFetch<ApplicationStats>("/api/applications/stats/"),
 
   getNeedsReviewEvents: () =>

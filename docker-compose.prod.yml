@@ -1,0 +1,21 @@
+services:
+  backend:
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.production
+
+  celery-worker:
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.production
+
+  celery-beat:
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.production
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: prod
+    ports:
+      - "80:80"
+    volumes: []

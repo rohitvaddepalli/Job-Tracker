@@ -81,6 +81,7 @@ export interface UserProfile {
   email: string;
   full_name: string;
   gmail_connected: boolean;
+  imap_connected: boolean;
   sync_mode: string;
   last_synced_at: string | null;
   notification_preferences: {
@@ -125,5 +126,9 @@ export interface IntegrationSettings {
   google_redirect_uri: string;
   default_backfill_days: number;
   gmail_connected: boolean;
+  imap_connected: boolean;
+  imap_email: string;
+  imap_host: string;
+  imap_port: number;
   notification_preferences: UserProfile["notification_preferences"];
 }

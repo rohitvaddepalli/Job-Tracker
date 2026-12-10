@@ -1,13 +1,13 @@
-# System Design Document: ApplyPulse
+# System Design Document: Job Tracker
 
 ## 1. Core Technical Challenges & Zero-Budget Solutions
 
-This document details the engineering design for the four core subsystems in ApplyPulse—designed to run at **$0/month** with no credit card required: incremental Gmail polling, rate-limit-safe AI parsing, follow-up matching, and free notification delivery.
+This document details the engineering design for the four core subsystems in Job Tracker—designed to run at **$0/month** with no credit card required: incremental Gmail polling, rate-limit-safe AI parsing, follow-up matching, and free notification delivery.
 
 ## 2. Gmail Synchronization Design (No-Billing Polling)
 
 ### 2.1 Incremental Sync via `historyId`
-Instead of paying for or configuring Google Cloud Pub/Sub billing, ApplyPulse uses **Celery Beat** to poll `users.history.list` every **2–3 minutes** on the free Gmail API Standard Tier (6,000 quota units/minute per user):
+Instead of paying for or configuring Google Cloud Pub/Sub billing, Job Tracker uses **Celery Beat** to poll `users.history.list` every **2–3 minutes** on the free Gmail API Standard Tier (6,000 quota units/minute per user):
 
 1. **Initial Onboarding:** Run `users.messages.list(q="newer_than:30d")` to backfill recent job emails, then store the latest `historyId` from `users.getProfile()`.
 2. **Scheduled Delta Poll:** Every 2–3 minutes, Celery Beat runs `sync_gmail_account` which calls `users.history.list(startHistoryId=account.last_history_id, historyTypes=["messageAdded"])`. Each `history.list` call costs only 2 quota units—less than 0.05% of the free per-minute allowance.

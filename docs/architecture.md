@@ -1,13 +1,13 @@
-# Architecture Specification: ApplyPulse
+# Architecture Specification: Job Tracker
 
 **Stack:** PostgreSQL 16 + Django 5 (DRF, Celery, Channels) + Redis 7 + ReactJS (Vite, TypeScript, Tailwind CSS)  
 **Target Operating Cost:** **$0 / month** (free-tier external APIs and zero-card infrastructure)
 
 ## 1. Architectural Overview
 
-ApplyPulse uses a **decoupled, event-driven modular monolith** architecture. A single Django backend owns authentication, REST APIs, WebSocket notifications, and Celery background workers, while a ReactJS single-page application (SPA) provides the interactive Kanban and timeline interface.
+Job Tracker uses a **decoupled, event-driven modular monolith** architecture. A single Django backend owns authentication, REST APIs, WebSocket notifications, and Celery background workers, while a ReactJS single-page application (SPA) provides the interactive Kanban and timeline interface.
 
-To stay strictly on a **$0 budget without requiring a Google Cloud billing account**, ApplyPulse replaces Google Cloud Pub/Sub push webhooks with **Celery Beat incremental polling** (`users.history.list` every 2–3 minutes) against the free Gmail API Standard Tier.
+To stay strictly on a **$0 budget without requiring a Google Cloud billing account**, Job Tracker replaces Google Cloud Pub/Sub push webhooks with **Celery Beat incremental polling** (`users.history.list` every 2–3 minutes) against the free Gmail API Standard Tier.
 
 ## 2. High-Level Component Map
 
@@ -23,7 +23,7 @@ To stay strictly on a **$0 budget without requiring a Google Cloud billing accou
 ## 3. Repository & Django App Layout
 
 ```text
-applypulse/
+job-tracker/
 ├── backend/
 │   ├── config/
 │   │   ├── settings/
@@ -65,7 +65,7 @@ applypulse/
 *(Optional Upgrade: If you already have a GCP billing account, you can enable the optional `/api/webhooks/gmail/` Pub/Sub endpoint to trigger `sync_gmail_account` instantly instead of waiting for the 2-minute poll.)*
 
 ### 4.2 Frontend State Synchronization Flow
-1. React opens a single authenticated WebSocket connection to `wss://api.applypulse.app/ws/notifications/` on login.
+1. React opens a single authenticated WebSocket connection to `wss://api.jobtracker.app/ws/notifications/` on login.
 2. When a `notification_new` frame arrives, React displays an in-app toast and calls `queryClient.invalidateQueries({ queryKey: ['applications'] })` so the Kanban board updates automatically without a manual refresh.
 3. Manual drag-and-drop status changes call `PATCH /api/applications/{id}/` with TanStack Query optimistic updates for zero-latency UX.
 

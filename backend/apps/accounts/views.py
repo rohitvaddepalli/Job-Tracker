@@ -14,7 +14,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from .crypto import decrypt_token, encrypt_token
-from .models import GmailAccount, IntegrationConfig, User
+from .models import GmailAccount, ImapAccount, IntegrationConfig, User
 from .serializers import NotificationPreferencesUpdateSerializer, UserMeSerializer
 
 logger = logging.getLogger(__name__)
@@ -60,15 +60,6 @@ def _get_google_oauth_creds(user: User | None = None) -> tuple[str, str]:
     if user and user.is_authenticated:
         cfg = IntegrationConfig.objects.filter(user=user).first()
         if cfg and cfg.google_client_id and cfg.encrypted_google_client_secret:
-            return cfg.google_client_id, decrypt_token(cfg.encrypted_google_client_secret)
-    else:
-        cfg = (
-            IntegrationConfig.objects.exclude(google_client_id="")
-            .exclude(encrypted_google_client_secret="")
-            .order_by("-updated_at")
-            .first()
-        )
-        if cfg:
             return cfg.google_client_id, decrypt_token(cfg.encrypted_google_client_secret)
     return settings.GOOGLE_CLIENT_ID, settings.GOOGLE_CLIENT_SECRET
 
@@ -284,6 +275,78 @@ class GmailDisconnectView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+class ImapConnectView(APIView):
+    def post(self, request):
+        from apps.ingestion.imap_client import test_imap_connection
+
+        email_address = (request.data.get("email_address") or "").strip().lower()
+        imap_host = (request.data.get("imap_host") or "").strip()
+        username = (request.data.get("username") or email_address).strip()
+        password = request.data.get("password") or ""
+        mailbox = (request.data.get("mailbox") or "INBOX").strip() or "INBOX"
+        use_ssl = bool(request.data.get("use_ssl", True))
+        try:
+            imap_port = int(request.data.get("imap_port", 993 if use_ssl else 143))
+        except (TypeError, ValueError):
+            imap_port = 993
+
+        if not email_address or not imap_host or not username or not password:
+            return Response(
+                {"detail": "Email, IMAP host, username, and password are required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            test_imap_connection(
+                host=imap_host,
+                port=imap_port,
+                username=username,
+                password=password,
+                use_ssl=use_ssl,
+                mailbox=mailbox,
+            )
+        except Exception as exc:
+            return Response(
+                {"detail": f"IMAP connection failed: {exc}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        account, _ = ImapAccount.objects.update_or_create(
+            user=request.user,
+            email_address=email_address,
+            defaults={
+                "imap_host": imap_host,
+                "imap_port": imap_port,
+                "use_ssl": use_ssl,
+                "username": username,
+                "encrypted_password": encrypt_token(password),
+                "mailbox": mailbox,
+                "is_active": True,
+            },
+        )
+
+        try:
+            from apps.ingestion.tasks import sync_imap_account
+
+            sync_imap_account.delay(str(account.id), full_backfill=True)
+        except Exception:
+            logger.warning("Failed to enqueue initial IMAP backfill task.")
+
+        return Response(
+            {"detail": "IMAP inbox connected.", "email_address": account.email_address},
+            status=status.HTTP_200_OK,
+        )
+
+
+class ImapDisconnectView(APIView):
+    def post(self, request):
+        ImapAccount.objects.filter(user=request.user, is_active=True).update(
+            is_active=False,
+            encrypted_password="",
+        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
 def _serialize_settings(user: User, cfg: IntegrationConfig) -> dict:
     env_gemini = bool(
         settings.GEMINI_API_KEY and not settings.GEMINI_API_KEY.startswith("your-")
@@ -298,6 +361,7 @@ def _serialize_settings(user: User, cfg: IntegrationConfig) -> dict:
     env_google_secret = bool(
         settings.GOOGLE_CLIENT_SECRET and not settings.GOOGLE_CLIENT_SECRET.startswith("your-")
     )
+    imap_account = user.imap_accounts.filter(is_active=True).first()
     return {
         "gemini_api_key_set": bool(cfg.encrypted_gemini_api_key) or env_gemini,
         "groq_api_key_set": bool(cfg.encrypted_groq_api_key) or env_groq,
@@ -316,6 +380,10 @@ def _serialize_settings(user: User, cfg: IntegrationConfig) -> dict:
         "google_redirect_uri": settings.GOOGLE_REDIRECT_URI,
         "default_backfill_days": cfg.default_backfill_days,
         "gmail_connected": user.gmail_accounts.filter(is_active=True).exists(),
+        "imap_connected": imap_account is not None,
+        "imap_email": imap_account.email_address if imap_account else "",
+        "imap_host": imap_account.imap_host if imap_account else "",
+        "imap_port": imap_account.imap_port if imap_account else 993,
         "notification_preferences": UserMeSerializer(user).data["notification_preferences"],
     }
 

@@ -13,9 +13,9 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_DB: applypulse
-          POSTGRES_USER: applypulse
-          POSTGRES_PASSWORD: applypulse
+          POSTGRES_DB: jobtracker
+          POSTGRES_USER: jobtracker
+          POSTGRES_PASSWORD: jobtracker
         ports:
           - 5432:5432
         options: >-
@@ -55,7 +55,7 @@ jobs:
         env:
           DJANGO_SETTINGS_MODULE: config.settings.local
           SECRET_KEY: ci-test-secret-key
-          DATABASE_URL: postgres://applypulse:applypulse@localhost:5432/applypulse
+          DATABASE_URL: postgres://jobtracker:jobtracker@localhost:5432/jobtracker
           REDIS_URL: redis://localhost:6379/0
         run: |
           python manage.py migrate

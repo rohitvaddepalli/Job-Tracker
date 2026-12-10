@@ -4,15 +4,11 @@ Thank you for your interest in contributing to **Job Tracker**!
 
 ## Development Setup
 
-1. Copy `.env.example` to `.env` and start the backend stack:
+1. Copy `.env.example` to `.env` and start the entire stack (Postgres, Redis, Backend, Celery, and Frontend):
    ```bash
    docker-compose up -d --build
-   docker-compose exec backend python manage.py migrate
    ```
-2. Start the frontend dev server:
-   ```bash
-   cd frontend && npm install && npm run dev
-   ```
+   (Migrations run automatically on backend startup; or run the frontend locally with `cd frontend && npm install && npm run dev`.)
 
 ## Running Checks Before Opening a PR
 

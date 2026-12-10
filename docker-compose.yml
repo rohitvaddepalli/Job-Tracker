@@ -3,15 +3,15 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-applypulse}
-      POSTGRES_USER: ${POSTGRES_USER:-applypulse}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-applypulse}
+      POSTGRES_DB: ${POSTGRES_DB:-jobtracker}
+      POSTGRES_USER: ${POSTGRES_USER:-jobtracker}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-jobtracker}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-applypulse} -d ${POSTGRES_DB:-applypulse}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-jobtracker} -d ${POSTGRES_DB:-jobtracker}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -34,20 +34,44 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     restart: unless-stopped
-    command: daphne -b 0.0.0.0 -p 8000 config.asgi:application
+    command: sh -c "python manage.py migrate --noinput && daphne -b 0.0.0.0 -p 8000 config.asgi:application"
     env_file:
       - .env
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-applypulse}:${POSTGRES_PASSWORD:-applypulse}@postgres:5432/${POSTGRES_DB:-applypulse}
+      DATABASE_URL: postgres://${POSTGRES_USER:-jobtracker}:${POSTGRES_PASSWORD:-jobtracker}@postgres:5432/${POSTGRES_DB:-jobtracker}
       REDIS_URL: redis://redis:6379/0
     ports:
       - "8000:8000"
     volumes:
       - ./backend:/app
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health/')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
     depends_on:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: dev
+    restart: unless-stopped
+    environment:
+      VITE_API_PROXY_TARGET: http://backend:8000
+      VITE_WS_PROXY_TARGET: ws://backend:8000
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      backend:
         condition: service_healthy
 
   celery-worker:
@@ -59,12 +83,12 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-applypulse}:${POSTGRES_PASSWORD:-applypulse}@postgres:5432/${POSTGRES_DB:-applypulse}
+      DATABASE_URL: postgres://${POSTGRES_USER:-jobtracker}:${POSTGRES_PASSWORD:-jobtracker}@postgres:5432/${POSTGRES_DB:-jobtracker}
       REDIS_URL: redis://redis:6379/0
     volumes:
       - ./backend:/app
     depends_on:
-      postgres:
+      backend:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -78,12 +102,12 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-applypulse}:${POSTGRES_PASSWORD:-applypulse}@postgres:5432/${POSTGRES_DB:-applypulse}
+      DATABASE_URL: postgres://${POSTGRES_USER:-jobtracker}:${POSTGRES_PASSWORD:-jobtracker}@postgres:5432/${POSTGRES_DB:-jobtracker}
       REDIS_URL: redis://redis:6379/0
     volumes:
       - ./backend:/app
     depends_on:
-      postgres:
+      backend:
         condition: service_healthy
       redis:
         condition: service_healthy

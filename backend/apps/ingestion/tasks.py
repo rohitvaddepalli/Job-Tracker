@@ -8,10 +8,11 @@ from django.utils import timezone
 from googleapiclient.errors import HttpError
 
 from apps.accounts.crypto import decrypt_token
-from apps.accounts.models import GmailAccount, IntegrationConfig
+from apps.accounts.models import GmailAccount, ImapAccount, IntegrationConfig
 from apps.ingestion.cleaner import clean_email_body
 from apps.ingestion.filters import is_ats_domain, should_process_email
 from apps.ingestion.gmail_client import build_gmail_service, extract_message_metadata
+from apps.ingestion.imap_client import fetch_imap_messages
 from apps.ingestion.models import FailedIngestionLog
 from apps.ingestion.parser import parse_job_email
 from apps.tracker.models import ApplicationStatus, EmailEvent, JobApplication
@@ -44,15 +45,40 @@ def _get_redis_client():
     return redis.Redis.from_url(settings.REDIS_URL, decode_responses=True)
 
 
+def _get_llm_config_for_user(user_id) -> dict | None:
+    cfg = IntegrationConfig.objects.filter(user_id=user_id).first()
+    if not cfg:
+        return None
+    return {
+        "gemini_api_key": decrypt_token(cfg.encrypted_gemini_api_key)
+        if cfg.encrypted_gemini_api_key
+        else "",
+        "groq_api_key": decrypt_token(cfg.encrypted_groq_api_key)
+        if cfg.encrypted_groq_api_key
+        else "",
+        "openrouter_api_key": decrypt_token(cfg.encrypted_openrouter_api_key)
+        if cfg.encrypted_openrouter_api_key
+        else "",
+        "opencode_api_key": decrypt_token(cfg.encrypted_opencode_api_key)
+        if cfg.encrypted_opencode_api_key
+        else "",
+        "ollama_base_url": cfg.ollama_base_url,
+        "ollama_model": cfg.ollama_model,
+    }
+
+
 @shared_task
 def poll_active_accounts() -> int:
-    """Celery Beat task: enqueue incremental Gmail sync for every active GmailAccount."""
-    account_ids = list(
-        GmailAccount.objects.filter(is_active=True).values_list("id", flat=True)
-    )
-    for account_id in account_ids:
+    """Celery Beat task: enqueue incremental sync for every active Gmail and IMAP account."""
+    gmail_ids = list(GmailAccount.objects.filter(is_active=True).values_list("id", flat=True))
+    for account_id in gmail_ids:
         sync_gmail_account.delay(str(account_id), full_backfill=False)
-    return len(account_ids)
+
+    imap_ids = list(ImapAccount.objects.filter(is_active=True).values_list("id", flat=True))
+    for account_id in imap_ids:
+        sync_imap_account.delay(str(account_id), full_backfill=False)
+
+    return len(gmail_ids) + len(imap_ids)
 
 
 @shared_task(bind=True, max_retries=3)
@@ -96,27 +122,7 @@ def process_single_gmail_message(
         cleaned_body = clean_email_body(raw_body)
         del raw_body  # Discard raw HTML/text immediately from RAM
 
-        cfg = IntegrationConfig.objects.filter(user_id=account.user_id).first()
-        llm_config = (
-            {
-                "gemini_api_key": decrypt_token(cfg.encrypted_gemini_api_key)
-                if cfg.encrypted_gemini_api_key
-                else "",
-                "groq_api_key": decrypt_token(cfg.encrypted_groq_api_key)
-                if cfg.encrypted_groq_api_key
-                else "",
-                "openrouter_api_key": decrypt_token(cfg.encrypted_openrouter_api_key)
-                if cfg.encrypted_openrouter_api_key
-                else "",
-                "opencode_api_key": decrypt_token(cfg.encrypted_opencode_api_key)
-                if cfg.encrypted_opencode_api_key
-                else "",
-                "ollama_base_url": cfg.ollama_base_url,
-                "ollama_model": cfg.ollama_model,
-            }
-            if cfg
-            else None
-        )
+        llm_config = _get_llm_config_for_user(account.user_id)
 
         extraction, needs_review_override = parse_job_email(
             sender_name=meta["sender_name"],
@@ -265,6 +271,105 @@ def sync_gmail_account(
             ]
         )
         return {"scanned": len(message_ids), "queued": len(new_ids)}
+    finally:
+        if lock:
+            try:
+                lock.release()
+            except Exception:
+                pass
+
+
+@shared_task
+def sync_imap_account(
+    account_id: str, full_backfill: bool = False, backfill_days: int = 60
+) -> dict:
+    """Incremental IMAP sync using UID tracking (or 60d backfill)."""
+    account = ImapAccount.objects.select_related("user").filter(
+        id=account_id, is_active=True
+    ).first()
+    if not account:
+        return {"scanned": 0, "updated": 0}
+
+    lock = None
+    try:
+        client = _get_redis_client()
+        lock = client.lock(f"lock:imap_sync:{account_id}", timeout=120)
+        if not lock.acquire(blocking=False):
+            return {"scanned": 0, "updated": 0, "skipped": "locked"}
+    except Exception:
+        lock = None
+
+    try:
+        items, max_uid = fetch_imap_messages(
+            account,
+            backfill_days=max(1, min(int(backfill_days), 180)),
+            full_backfill=full_backfill,
+        )
+        llm_config = _get_llm_config_for_user(account.user_id)
+        updated_count = 0
+
+        for _uid, meta in items:
+            msg_id = meta["message_id"]
+            if EmailEvent.objects.filter(
+                user_id=account.user_id, gmail_message_id=msg_id
+            ).exists():
+                continue
+
+            raw_body = meta.pop("raw_body", "")
+            if not should_process_email(
+                sender_email=meta["sender_email"],
+                subject=meta["subject"],
+                headers=meta["headers"],
+                snippet=meta["snippet"],
+            ):
+                del raw_body
+                continue
+
+            cleaned_body = clean_email_body(raw_body)
+            del raw_body
+
+            extraction, needs_review_override = parse_job_email(
+                sender_name=meta["sender_name"],
+                sender_email=meta["sender_email"],
+                subject=meta["subject"],
+                received_at_iso=meta["received_at"].isoformat(),
+                cleaned_body=cleaned_body,
+                llm_config=llm_config,
+            )
+            del cleaned_body
+
+            if not extraction.is_job_related and not is_ats_domain(meta["sender_email"]):
+                continue
+
+            event = upsert_application_from_event(
+                user_id=account.user_id,
+                gmail_message_id=msg_id,
+                gmail_thread_id=meta["thread_id"],
+                sender_name=meta["sender_name"],
+                sender_email=meta["sender_email"],
+                subject=meta["subject"],
+                received_at=meta["received_at"],
+                extraction=extraction,
+                source_platform=_infer_source_platform(meta["sender_email"]),
+                needs_review_override=needs_review_override,
+            )
+            if event is not None:
+                updated_count += 1
+
+        account.last_uid = max_uid
+        account.last_synced_at = timezone.now()
+        account.last_run_emails_scanned = len(items)
+        account.last_run_jobs_updated = updated_count
+        account.save(
+            update_fields=[
+                "last_uid",
+                "last_synced_at",
+                "last_run_emails_scanned",
+                "last_run_jobs_updated",
+                "updated_at",
+            ]
+        )
+        return {"scanned": len(items), "updated": updated_count}
     finally:
         if lock:
             try:

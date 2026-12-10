@@ -4,6 +4,8 @@ from .views import (
     GmailDisconnectView,
     GoogleCallbackView,
     GoogleLoginView,
+    ImapConnectView,
+    ImapDisconnectView,
     LoginView,
     LogoutView,
     MeView,
@@ -20,4 +22,6 @@ urlpatterns = [
     path("me/", MeView.as_view(), name="auth-me"),
     path("settings/", SettingsView.as_view(), name="auth-settings"),
     path("gmail/disconnect/", GmailDisconnectView.as_view(), name="gmail-disconnect"),
+    path("imap/connect/", ImapConnectView.as_view(), name="imap-connect"),
+    path("imap/disconnect/", ImapDisconnectView.as_view(), name="imap-disconnect"),
 ]

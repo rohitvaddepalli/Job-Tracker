@@ -1,5 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Bell, CheckCircle2, Cpu, KeyRound, Mail, Moon, Save, Sun, Unplug } from "lucide-react";
+import {
+  ArrowLeft,
+  Bell,
+  CheckCircle2,
+  Cpu,
+  Download,
+  KeyRound,
+  Mail,
+  Moon,
+  Save,
+  Server,
+  Sun,
+  Unplug,
+  Upload,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 
@@ -32,6 +46,13 @@ export function SettingsPage({ isDark, onToggleTheme, onBack }: SettingsPageProp
   const [mutedCompanies, setMutedCompanies] = useState("");
   const [savedBanner, setSavedBanner] = useState(false);
 
+  const [imapEmail, setImapEmail] = useState("");
+  const [imapHost, setImapHost] = useState("");
+  const [imapPort, setImapPort] = useState(993);
+  const [imapPassword, setImapPassword] = useState("");
+  const [imapMsg, setImapMsg] = useState<string | null>(null);
+  const [importStatus, setImportStatus] = useState<string | null>(null);
+
   useEffect(() => {
     const s = settingsQuery.data;
     if (!s) return;
@@ -44,6 +65,9 @@ export function SettingsPage({ isDark, onToggleTheme, onBack }: SettingsPageProp
     setNotifyRejected(s.notification_preferences.notify_on_rejected);
     setWebPushEnabled(s.notification_preferences.web_push_enabled);
     setMutedCompanies((s.notification_preferences.muted_companies || []).join(", "));
+    setImapEmail(s.imap_email || "");
+    setImapHost(s.imap_host || "");
+    setImapPort(s.imap_port || 993);
   }, [settingsQuery.data]);
 
   const saveMutation = useMutation({
@@ -66,6 +90,40 @@ export function SettingsPage({ isDark, onToggleTheme, onBack }: SettingsPageProp
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["settings"] });
       queryClient.invalidateQueries({ queryKey: ["me"] });
+    },
+  });
+
+  const imapConnectMutation = useMutation({
+    mutationFn: api.connectImap,
+    onSuccess: (res) => {
+      setImapPassword("");
+      setImapMsg(res.detail);
+      queryClient.invalidateQueries({ queryKey: ["settings"] });
+      queryClient.invalidateQueries({ queryKey: ["me"] });
+    },
+    onError: (err) => {
+      setImapMsg(err instanceof Error ? err.message : "IMAP connection failed");
+    },
+  });
+
+  const imapDisconnectMutation = useMutation({
+    mutationFn: api.disconnectImap,
+    onSuccess: () => {
+      setImapMsg("IMAP inbox disconnected.");
+      queryClient.invalidateQueries({ queryKey: ["settings"] });
+      queryClient.invalidateQueries({ queryKey: ["me"] });
+    },
+  });
+
+  const importMutation = useMutation({
+    mutationFn: api.importApplications,
+    onSuccess: (res) => {
+      setImportStatus(`Imported ${res.imported} applications (${res.skipped} skipped).`);
+      queryClient.invalidateQueries({ queryKey: ["applications"] });
+      queryClient.invalidateQueries({ queryKey: ["stats"] });
+    },
+    onError: (err) => {
+      setImportStatus(err instanceof Error ? err.message : "Import failed.");
     },
   });
 
@@ -424,6 +482,157 @@ export function SettingsPage({ isDark, onToggleTheme, onBack }: SettingsPageProp
           </button>
         </div>
       </form>
+
+      {/* Generic IMAP Inbox */}
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Server className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                Generic IMAP Inbox (Outlook, iCloud, Fastmail, Yahoo, Proton Bridge)
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Use an app-specific password. Credentials are Fernet-encrypted at rest.
+              </p>
+            </div>
+          </div>
+          {data?.imap_connected && (
+            <button
+              type="button"
+              onClick={() => imapDisconnectMutation.mutate()}
+              disabled={imapDisconnectMutation.isPending}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-medium hover:bg-rose-100"
+            >
+              <Unplug className="w-3.5 h-3.5" /> Disconnect IMAP
+            </button>
+          )}
+        </div>
+
+        {imapMsg && (
+          <div className="px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300">
+            {imapMsg}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              Email Address
+            </label>
+            <input
+              type="email"
+              value={imapEmail}
+              onChange={(e) => setImapEmail(e.target.value)}
+              placeholder="you@fastmail.com"
+              className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              IMAP Host
+            </label>
+            <input
+              value={imapHost}
+              onChange={(e) => setImapHost(e.target.value)}
+              placeholder="imap.fastmail.com"
+              className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              IMAP Port (SSL)
+            </label>
+            <input
+              type="number"
+              value={imapPort}
+              onChange={(e) => setImapPort(Number(e.target.value) || 993)}
+              className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              App Password
+            </label>
+            <input
+              type="password"
+              value={imapPassword}
+              onChange={(e) => setImapPassword(e.target.value)}
+              placeholder={data?.imap_connected ? "•••••••• (connected)" : "App-specific password"}
+              className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+            />
+          </div>
+        </div>
+
+        <div className="flex justify-end">
+          <button
+            type="button"
+            disabled={
+              imapConnectMutation.isPending || !imapEmail.trim() || !imapHost.trim() || !imapPassword
+            }
+            onClick={() =>
+              imapConnectMutation.mutate({
+                email_address: imapEmail.trim(),
+                imap_host: imapHost.trim(),
+                imap_port: imapPort,
+                use_ssl: true,
+                username: imapEmail.trim(),
+                password: imapPassword,
+              })
+            }
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-medium transition"
+          >
+            {imapConnectMutation.isPending ? "Testing & Connecting..." : "Test & Connect IMAP"}
+          </button>
+        </div>
+      </section>
+
+      {/* Import & Export Data */}
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+              Import & Export Applications (CSV / JSON)
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Migrate spreadsheets from Notion, Excel, or Huntr, or export your data anytime.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <a
+              href={api.exportApplicationsUrl("csv")}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
+            >
+              <Download className="w-3.5 h-3.5" /> Export CSV
+            </a>
+            <a
+              href={api.exportApplicationsUrl("json")}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
+            >
+              <Download className="w-3.5 h-3.5" /> Export JSON
+            </a>
+            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium cursor-pointer transition">
+              <Upload className="w-3.5 h-3.5" />
+              <span>{importMutation.isPending ? "Importing..." : "Import CSV / JSON"}</span>
+              <input
+                type="file"
+                accept=".csv,.json,text/csv,application/json"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) importMutation.mutate(file);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          </div>
+        </div>
+        {importStatus && (
+          <div className="px-3 py-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-700 dark:text-emerald-300">
+            {importStatus}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

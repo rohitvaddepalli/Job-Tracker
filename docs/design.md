@@ -1,8 +1,8 @@
-# UI/UX Design Specification: ApplyPulse
+# UI/UX Design Specification: Job Tracker
 
 ## 1. Design Philosophy
 
-Job searching is stressful; the interface should feel **calm, crisp, and immediately scannable**. ApplyPulse uses a clean, productivity-first aesthetic inspired by Linear and Notion: neutral light surfaces, high-contrast typography, restrained semantic status accents, and zero visual clutter.
+Job searching is stressful; the interface should feel **calm, crisp, and immediately scannable**. Job Tracker uses a clean, productivity-first aesthetic inspired by Linear and Notion: neutral light surfaces, high-contrast typography, restrained semantic status accents, and zero visual clutter.
 
 ## 2. Visual Design System
 
@@ -29,7 +29,7 @@ Job searching is stressful; the interface should feel **calm, crisp, and immedia
 ## 3. Core Screens & Layouts
 
 ### 3.1 Persistent Top Navigation Bar
-- **Left:** ApplyPulse logo + live **Gmail Sync Status Pill** (green pulsing dot: `Gmail Connected · Synced 2m ago`, clickable to trigger manual sync).
+- **Left:** Job Tracker logo + live **Gmail Sync Status Pill** (green pulsing dot: `Gmail Connected · Synced 2m ago`, clickable to trigger manual sync).
 - **Center:** Global search bar (`Search company, role, or recruiter...`).
 - **Right:** View switcher (`Kanban` / `Table`), **+ Add Job** button, **Notification Bell** with unread counter badge, and user profile menu.
 

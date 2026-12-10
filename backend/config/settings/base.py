@@ -28,7 +28,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "channels",
     "django_celery_beat",
-    # ApplyPulse apps
+    # Job Tracker apps
     "apps.accounts",
     "apps.ingestion",
     "apps.tracker",
@@ -69,7 +69,7 @@ ASGI_APPLICATION = "config.asgi.application"
 
 DATABASE_URL = os.environ.get(
     "DATABASE_URL",
-    "postgres://applypulse:applypulse@localhost:5432/applypulse",
+    "postgres://jobtracker:jobtracker@localhost:5432/jobtracker",
 )
 DATABASES = {
     "default": dj_database_url.parse(DATABASE_URL, conn_max_age=600),
@@ -167,5 +167,5 @@ OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen3.5:2b")
 
 VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "")
 VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
-VAPID_ADMIN_EMAIL = os.environ.get("VAPID_ADMIN_EMAIL", "mailto:admin@applypulse.local")
+VAPID_ADMIN_EMAIL = os.environ.get("VAPID_ADMIN_EMAIL", "mailto:admin@jobtracker.local")
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")

@@ -21,6 +21,7 @@ import { KpiStrip } from "./components/KpiStrip";
 import { LoginPage } from "./components/LoginPage";
 import { NeedsReviewModal } from "./components/NeedsReviewModal";
 import { NotificationCenter } from "./components/NotificationCenter";
+import { OnboardingChecklist } from "./components/OnboardingChecklist";
 import { SettingsPage } from "./components/SettingsPage";
 import { formatRelativeTime } from "./components/StatusBadge";
 import { TableView } from "./components/TableView";
@@ -40,6 +41,13 @@ export function Dashboard() {
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [onboardingDismissed, setOnboardingDismissed] = useState(() => {
+    try {
+      return window.localStorage.getItem("jobtracker_onboarding_dismissed") === "1";
+    } catch {
+      return false;
+    }
+  });
 
   const meQuery = useQuery({
     queryKey: ["me"],
@@ -84,6 +92,12 @@ export function Dashboard() {
     queryFn: api.getSyncStatus,
     enabled: isAuthenticated,
     refetchInterval: 30000,
+  });
+
+  const settingsQuery = useQuery({
+    queryKey: ["settings"],
+    queryFn: api.getSettings,
+    enabled: isAuthenticated && !onboardingDismissed,
   });
 
   const selectedJobQuery = useQuery({
@@ -211,21 +225,26 @@ export function Dashboard() {
               </span>
             </button>
 
-            {user.gmail_connected ? (
+            {user.gmail_connected || user.imap_connected ? (
               <div className="hidden md:inline-flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => syncMutation.mutate(false)}
                   disabled={syncMutation.isPending}
                   className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-medium hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition"
-                  title="Click to trigger manual Gmail sync"
+                  title="Click to trigger manual inbox sync"
                 >
                   <span className="relative flex h-2 w-2">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
                   </span>
                   <span>
-                    Gmail Connected ·{" "}
+                    {user.gmail_connected && user.imap_connected
+                      ? "Gmail & IMAP Connected"
+                      : user.imap_connected
+                        ? "IMAP Connected"
+                        : "Gmail Connected"}{" "}
+                    ·{" "}
                     {syncStatusQuery.data?.is_syncing
                       ? "Syncing..."
                       : `Synced ${formatRelativeTime(syncStatusQuery.data?.last_synced_at ?? user.last_synced_at)}`}
@@ -388,6 +407,21 @@ export function Dashboard() {
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
+          )}
+
+          {!onboardingDismissed && settingsQuery.data && (
+            <OnboardingChecklist
+              settings={settingsQuery.data}
+              onOpenSettings={() => setActivePage("settings")}
+              onDismiss={() => {
+                setOnboardingDismissed(true);
+                try {
+                  window.localStorage.setItem("jobtracker_onboarding_dismissed", "1");
+                } catch {
+                  // Ignore storage errors
+                }
+              }}
+            />
           )}
 
           <KpiStrip
