@@ -1,0 +1,85 @@
+# Job Tracker
+
+**Job Tracker** is a self-hosted, **\$0/month** automated email-to-job-application tracker built with **PostgreSQL (`pg_trgm`)**, **Django 5** (DRF, Celery, Celery Beat, Django Channels), **Redis**, and **React + TypeScript** (Vite, Tailwind CSS, TanStack Query, `@dnd-kit`).
+
+It connects to your Gmail inbox (read-only), filters out noise, extracts structured job application updates using free-tier or local LLMs, matches follow-ups to existing applications, and updates a real-time Kanban board and notification center.
+
+---
+
+## Features
+
+- **Automated Gmail Sync (60-Day Backfill + 2.5-Min Polling):** Uses `users.history.list` on the free Gmail API Standard Tier (no Google Cloud Pub/Sub billing required), plus one-click **Backfill 60d** from the dashboard.
+- **Two-Stage AI Email Parsing (\$0/month):**
+  1. **Stage 1 Heuristic Pre-Filter:** Drops promotional newsletters, OTPs, receipts, and calendar replies before spending any LLM tokens.
+  2. **Stage 2 Structured Extraction:** Automatic fallback chain across **Google AI Studio (`gemma-4-31b-it`) → Groq → OpenRouter → OpenCode → Local Ollama (`qwen3.5:2b`)**.
+- **4-Tier Follow-Up Matcher:** Links recruiter replies, assessments, interviews, offers, and rejections via `gmail_thread_id`, exact normalized company, PostgreSQL `TrigramSimilarity`, or flags ambiguous multi-role emails for 1-click review.
+- **Kanban Board & Table View:** Drag-and-drop stage updates (`@dnd-kit`) with optimistic UI, `is_status_locked` protection, sortable Table view, and a `480px` Email Timeline Drawer.
+- **Real-Time Alerts:** Live WebSocket toasts & unread bell via Django Channels, plus optional `pywebpush` browser push and Telegram Bot alerts.
+- **Settings UI & Dark Mode:** Configure API keys (Fernet-encrypted at rest), backfill window, notification preferences, and Light/Dark mode directly in the web app.
+
+---
+
+## Quick Start (Local Docker + Vite)
+
+### 1. Clone & Configure Environment
+```bash
+cp .env.example .env
+```
+
+Generate your Django `SECRET_KEY` and Fernet `TOKEN_ENCRYPTION_KEY`:
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(50))"
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+### 2. Google OAuth Setup (\$0 Testing Mode)
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and enable the **Gmail API**.
+2. Configure the **OAuth consent screen** in **Testing** mode, add `https://www.googleapis.com/auth/gmail.readonly`, and add your Gmail address under **Test users**.
+3. Create a **Web application** OAuth Client ID with redirect URI:
+   `http://localhost:8000/api/auth/google/callback/`
+4. Add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to `.env` (or configure them in the in-app **Settings** page).
+
+### 3. Configure an AI Provider (\$0)
+Set **at least one** of the following in `.env` or the in-app **Settings** page:
+- `GEMINI_API_KEY` (Google AI Studio, `gemma-4-31b-it`)
+- `GROQ_API_KEY` (Groq Free Tier)
+- `OPENROUTER_API_KEY` (OpenRouter)
+- `OPENCODE_API_KEY` (OpenCode)
+- `OLLAMA_BASE_URL=http://host.docker.internal:11434` and `OLLAMA_MODEL=qwen3.5:2b` (100% local)
+
+### 4. Start Backend & Run Migrations
+```bash
+docker-compose up -d --build
+docker-compose exec backend python manage.py migrate
+docker-compose exec backend python -m pytest
+```
+
+### 5. Start React Frontend
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173` in your browser.
+
+---
+
+## Repository Structure
+
+```text
+├── backend/
+│   ├── config/          # Django settings, ASGI/Channels, Celery & Beat schedule
+│   └── apps/
+│       ├── accounts/    # Custom User, Google OAuth, Fernet encryption, Settings API
+│       ├── ingestion/   # Heuristic filter, HTML cleaner, multi-LLM parser, Gmail poller
+│       ├── tracker/     # JobApplication, EmailEvent, 4-tier pg_trgm matcher, DRF APIs
+│       └── notifications/ # Channels WebSocket consumer, pywebpush, Telegram alerts
+├── frontend/            # React 18, TypeScript, Vite, Tailwind CSS, TanStack Query, @dnd-kit
+├── docs/                # PRD, architecture, system design, SQL schema, API spec
+└── docker-compose.yml   # Postgres 16, Redis 7, Daphne ASGI, Celery Worker & Beat
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).
