@@ -179,7 +179,7 @@ export function Dashboard() {
 
   if (meQuery.isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
+      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] dark:bg-slate-950 text-sm text-slate-500 dark:text-slate-400">
         Loading Job Tracker...
       </div>
     );

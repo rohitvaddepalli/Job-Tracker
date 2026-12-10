@@ -77,9 +77,17 @@ class GoogleLoginView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def get(self, request):
+        client_id, client_secret = _get_google_oauth_creds(getattr(request, "user", None))
+        if (
+            not client_id
+            or not client_secret
+            or client_id.startswith("your-")
+            or client_secret.startswith("your-")
+        ):
+            return redirect(f"{settings.FRONTEND_URL}/?oauth_error=not_configured")
+
         state = secrets.token_urlsafe(32)
         request.session["google_oauth_state"] = state
-        client_id, _ = _get_google_oauth_creds(getattr(request, "user", None))
 
         params = {
             "client_id": client_id,

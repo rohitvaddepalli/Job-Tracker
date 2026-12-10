@@ -1,17 +1,29 @@
-import { MailCheck } from "lucide-react";
+import { MailCheck, Moon, Sun } from "lucide-react";
 import { useState } from "react";
 import { api } from "../api/client";
+import { useTheme } from "../hooks/useTheme";
 
 interface LoginPageProps {
   onSuccess: () => void;
 }
 
+function getOAuthErrorFromUrl(): string | null {
+  if (typeof window === "undefined") return null;
+  const params = new URLSearchParams(window.location.search);
+  const err = params.get("oauth_error");
+  if (err === "not_configured") {
+    return "Google OAuth is not configured yet. Sign in with email first, then add your Google Client ID & Secret in Settings (or .env).";
+  }
+  return err ? "Google sign-in failed. Please try again or use email sign-in." : null;
+}
+
 export function LoginPage({ onSuccess }: LoginPageProps) {
+  const { isDark, toggleTheme } = useTheme();
   const [isRegister, setIsRegister] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(getOAuthErrorFromUrl);
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -35,14 +47,25 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] dark:bg-slate-950 p-4">
       <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm p-8">
-        <div className="flex items-center gap-2.5 mb-6">
-          <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white">
-            <MailCheck className="w-5 h-5" />
+        <div className="flex items-center justify-between gap-2.5 mb-6">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white">
+              <MailCheck className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-lg font-bold text-slate-900 dark:text-white">Job Tracker</h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Automated email-to-job tracker</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-lg font-bold text-slate-900 dark:text-white">Job Tracker</h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Automated email-to-job tracker</p>
-          </div>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Toggle dark mode"
+            title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            className="p-2 rounded-lg text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+          >
+            {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+          </button>
         </div>
 
         <a
