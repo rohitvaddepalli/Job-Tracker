@@ -228,10 +228,11 @@ export function SettingsPage({ isDark, onToggleTheme, onBack }: SettingsPageProp
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label htmlFor="settings-google-client-id" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Google OAuth Client ID
               </label>
               <input
+                id="settings-google-client-id"
                 value={googleClientId}
                 onChange={(e) => setGoogleClientId(e.target.value)}
                 placeholder="123456.apps.googleusercontent.com"
@@ -241,7 +242,7 @@ export function SettingsPage({ isDark, onToggleTheme, onBack }: SettingsPageProp
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                <label htmlFor="settings-google-client-secret" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                   Google Client Secret
                 </label>
                 {data?.google_client_secret_set && (
@@ -251,6 +252,7 @@ export function SettingsPage({ isDark, onToggleTheme, onBack }: SettingsPageProp
                 )}
               </div>
               <input
+                id="settings-google-client-secret"
                 type="password"
                 value={googleClientSecret}
                 onChange={(e) => setGoogleClientSecret(e.target.value)}
@@ -262,20 +264,22 @@ export function SettingsPage({ isDark, onToggleTheme, onBack }: SettingsPageProp
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label htmlFor="settings-redirect-uri" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Authorized Redirect URI
               </label>
               <input
+                id="settings-redirect-uri"
                 readOnly
                 value={data?.google_redirect_uri || "http://localhost:8000/api/auth/google/callback/"}
                 className="w-full px-3 py-2 text-xs font-mono bg-slate-100 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-600 dark:text-slate-400"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label htmlFor="settings-backfill-days" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Default Backfill Window (Days)
               </label>
               <input
+                id="settings-backfill-days"
                 type="number"
                 min={1}
                 max={180}
@@ -299,7 +303,7 @@ export function SettingsPage({ isDark, onToggleTheme, onBack }: SettingsPageProp
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                <label htmlFor="settings-gemini-key" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                   Google AI Studio Key (gemma-4-31b-it)
                 </label>
                 {data?.gemini_api_key_set && (
@@ -309,6 +313,7 @@ export function SettingsPage({ isDark, onToggleTheme, onBack }: SettingsPageProp
                 )}
               </div>
               <input
+                id="settings-gemini-key"
                 type="password"
                 value={geminiKey}
                 onChange={(e) => setGeminiKey(e.target.value)}
@@ -319,7 +324,7 @@ export function SettingsPage({ isDark, onToggleTheme, onBack }: SettingsPageProp
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                <label htmlFor="settings-groq-key" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                   Groq API Key (Fallback)
                 </label>
                 {data?.groq_api_key_set && (
@@ -329,6 +334,7 @@ export function SettingsPage({ isDark, onToggleTheme, onBack }: SettingsPageProp
                 )}
               </div>
               <input
+                id="settings-groq-key"
                 type="password"
                 value={groqKey}
                 onChange={(e) => setGroqKey(e.target.value)}
@@ -339,7 +345,7 @@ export function SettingsPage({ isDark, onToggleTheme, onBack }: SettingsPageProp
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                <label htmlFor="settings-openrouter-key" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                   OpenRouter API Key (Fallback)
                 </label>
                 {data?.openrouter_api_key_set && (
@@ -349,6 +355,7 @@ export function SettingsPage({ isDark, onToggleTheme, onBack }: SettingsPageProp
                 )}
               </div>
               <input
+                id="settings-openrouter-key"
                 type="password"
                 value={openrouterKey}
                 onChange={(e) => setOpenrouterKey(e.target.value)}
@@ -359,7 +366,7 @@ export function SettingsPage({ isDark, onToggleTheme, onBack }: SettingsPageProp
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                <label htmlFor="settings-opencode-key" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                   OpenCode API Key (Fallback)
                 </label>
                 {data?.opencode_api_key_set && (
@@ -369,6 +376,7 @@ export function SettingsPage({ isDark, onToggleTheme, onBack }: SettingsPageProp
                 )}
               </div>
               <input
+                id="settings-opencode-key"
                 type="password"
                 value={opencodeKey}
                 onChange={(e) => setOpencodeKey(e.target.value)}
@@ -380,10 +388,11 @@ export function SettingsPage({ isDark, onToggleTheme, onBack }: SettingsPageProp
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
             <div>
-              <label className="flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label htmlFor="settings-ollama-url" className="flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 <Cpu className="w-3.5 h-3.5 text-slate-400" /> Local Ollama Base URL
               </label>
               <input
+                id="settings-ollama-url"
                 value={ollamaUrl}
                 onChange={(e) => setOllamaUrl(e.target.value)}
                 placeholder="http://host.docker.internal:11434"
@@ -392,10 +401,11 @@ export function SettingsPage({ isDark, onToggleTheme, onBack }: SettingsPageProp
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label htmlFor="settings-ollama-model" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Ollama Model
               </label>
               <input
+                id="settings-ollama-model"
                 value={ollamaModel}
                 onChange={(e) => setOllamaModel(e.target.value)}
                 placeholder="qwen3.5:2b"
@@ -446,10 +456,11 @@ export function SettingsPage({ isDark, onToggleTheme, onBack }: SettingsPageProp
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label htmlFor="settings-telegram-chat-id" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Telegram Chat ID (Optional)
               </label>
               <input
+                id="settings-telegram-chat-id"
                 value={telegramChatId}
                 onChange={(e) => setTelegramChatId(e.target.value)}
                 placeholder="e.g. 123456789"
@@ -458,10 +469,11 @@ export function SettingsPage({ isDark, onToggleTheme, onBack }: SettingsPageProp
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label htmlFor="settings-muted-companies" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Muted Companies (comma-separated)
               </label>
               <input
+                id="settings-muted-companies"
                 value={mutedCompanies}
                 onChange={(e) => setMutedCompanies(e.target.value)}
                 placeholder="e.g. SpamCorp, Recruiting Agency"
@@ -517,10 +529,11 @@ export function SettingsPage({ isDark, onToggleTheme, onBack }: SettingsPageProp
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+            <label htmlFor="settings-imap-email" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
               Email Address
             </label>
             <input
+              id="settings-imap-email"
               type="email"
               value={imapEmail}
               onChange={(e) => setImapEmail(e.target.value)}
@@ -529,10 +542,11 @@ export function SettingsPage({ isDark, onToggleTheme, onBack }: SettingsPageProp
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+            <label htmlFor="settings-imap-host" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
               IMAP Host
             </label>
             <input
+              id="settings-imap-host"
               value={imapHost}
               onChange={(e) => setImapHost(e.target.value)}
               placeholder="imap.fastmail.com"
@@ -540,10 +554,11 @@ export function SettingsPage({ isDark, onToggleTheme, onBack }: SettingsPageProp
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+            <label htmlFor="settings-imap-port" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
               IMAP Port (SSL)
             </label>
             <input
+              id="settings-imap-port"
               type="number"
               value={imapPort}
               onChange={(e) => setImapPort(Number(e.target.value) || 993)}
@@ -551,10 +566,11 @@ export function SettingsPage({ isDark, onToggleTheme, onBack }: SettingsPageProp
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+            <label htmlFor="settings-imap-password" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
               App Password
             </label>
             <input
+              id="settings-imap-password"
               type="password"
               value={imapPassword}
               onChange={(e) => setImapPassword(e.target.value)}

@@ -90,8 +90,9 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
         <form onSubmit={handleSubmit} className="space-y-3.5">
           {isRegister && (
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Full Name</label>
+              <label htmlFor="login-full-name" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Full Name</label>
               <input
+                id="login-full-name"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Jane Doe"
@@ -100,8 +101,9 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
             </div>
           )}
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Email</label>
+            <label htmlFor="login-email" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Email</label>
             <input
+              id="login-email"
               type="email"
               required
               value={email}
@@ -111,8 +113,9 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Password</label>
+            <label htmlFor="login-password" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Password</label>
             <input
+              id="login-password"
               type="password"
               required
               minLength={8}

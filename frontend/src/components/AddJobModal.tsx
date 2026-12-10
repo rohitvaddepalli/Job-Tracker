@@ -56,10 +56,14 @@ export function AddJobModal({ open, onClose, onCreate }: AddJobModalProps) {
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+            <label
+              htmlFor="add-job-company"
+              className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
+            >
               Company Name *
             </label>
             <input
+              id="add-job-company"
               required
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
@@ -69,10 +73,14 @@ export function AddJobModal({ open, onClose, onCreate }: AddJobModalProps) {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+            <label
+              htmlFor="add-job-role"
+              className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
+            >
               Role Title *
             </label>
             <input
+              id="add-job-role"
               required
               value={roleTitle}
               onChange={(e) => setRoleTitle(e.target.value)}
@@ -83,10 +91,14 @@ export function AddJobModal({ open, onClose, onCreate }: AddJobModalProps) {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label
+                htmlFor="add-job-stage"
+                className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
+              >
                 Stage
               </label>
               <select
+                id="add-job-stage"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as ApplicationStatus)}
                 className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
@@ -99,10 +111,14 @@ export function AddJobModal({ open, onClose, onCreate }: AddJobModalProps) {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label
+                htmlFor="add-job-location"
+                className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
+              >
                 Location
               </label>
               <input
+                id="add-job-location"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="Remote / Hybrid"
@@ -112,10 +128,14 @@ export function AddJobModal({ open, onClose, onCreate }: AddJobModalProps) {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+            <label
+              htmlFor="add-job-url"
+              className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
+            >
               Job URL
             </label>
             <input
+              id="add-job-url"
               type="url"
               value={jobUrl}
               onChange={(e) => setJobUrl(e.target.value)}

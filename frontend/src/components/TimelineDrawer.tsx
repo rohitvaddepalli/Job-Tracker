@@ -60,10 +60,11 @@ export function TimelineDrawer({ job, onClose, onUpdate, onDelete }: TimelineDra
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+              <label htmlFor="timeline-status" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                 Status
               </label>
               <select
+                id="timeline-status"
                 value={job.status}
                 onChange={(e) =>
                   onUpdate(job.id, {
@@ -114,10 +115,11 @@ export function TimelineDrawer({ job, onClose, onUpdate, onDelete }: TimelineDra
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+            <label htmlFor="timeline-notes" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
               Notes
             </label>
             <textarea
+              id="timeline-notes"
               rows={3}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
