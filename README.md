@@ -1,8 +1,22 @@
 # Job Tracker
 
+[![CI](https://github.com/rohitvaddepalli/Job-Tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/rohitvaddepalli/Job-Tracker/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB.svg?logo=python&logoColor=white)](backend/pyproject.toml)
+[![React + TypeScript](https://img.shields.io/badge/Frontend-React%20%2B%20TypeScript-61DAFB.svg?logo=react&logoColor=black)](frontend/package.json)
+
 **Job Tracker** is a self-hosted, **\$0/month** automated email-to-job-application tracker built with **PostgreSQL (`pg_trgm`)**, **Django 5** (DRF, Celery, Celery Beat, Django Channels), **Redis**, and **React + TypeScript** (Vite, Tailwind CSS, TanStack Query, `@dnd-kit`).
 
 It connects to your Gmail inbox (read-only), filters out noise, extracts structured job application updates using free-tier or local LLMs, matches follow-ups to existing applications, and updates a real-time Kanban board and notification center.
+
+---
+
+## Why Job Tracker?
+
+- ✅ **\$0/Month Self-Hosted:** Runs on Docker with free-tier cloud LLMs or 100% local Ollama—no SaaS subscriptions or paid Gmail Pub/Sub required.
+- ✅ **Privacy-First by Design:** Requests `gmail.readonly` only, strips raw email HTML/text in worker memory without persisting it, and encrypts OAuth tokens & API keys at rest with Fernet.
+- ✅ **Resilient Multi-LLM Pipeline:** Pre-filters noise before spending tokens, then falls back automatically across Google AI Studio, Groq, OpenRouter, OpenCode, and local Ollama.
+- ✅ **Smart Follow-Up Matching:** Automatically links recruiter replies, assessments, interviews, and offers to existing applications instead of creating duplicate cards.
 
 ---
 
@@ -26,7 +40,7 @@ It connects to your Gmail inbox (read-only), filters out noise, extracts structu
 cp .env.example .env
 ```
 
-Generate your Django `SECRET_KEY` and Fernet `TOKEN_ENCRYPTION_KEY`:
+Set `POSTGRES_PASSWORD` in `.env` (required by `docker-compose.yml`), then generate your Django `SECRET_KEY` and Fernet `TOKEN_ENCRYPTION_KEY` and add them to `.env`:
 ```bash
 python -c "import secrets; print(secrets.token_urlsafe(50))"
 python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
@@ -92,6 +106,10 @@ npm run dev
 ├── docs/                # PRD, architecture, system design, SQL schema, API spec
 └── docker-compose.yml   # Postgres 16, Redis 7, Daphne ASGI, Celery Worker & Beat
 ```
+
+## Contributing
+
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) for local setup and check commands, and review our [Code of Conduct](CODE_OF_CONDUCT.md) and [Security Policy](SECURITY.md).
 
 ## License
 
